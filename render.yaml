@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: eventsync-live-checkin
+    runtime: python
+    plan: starter
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: gunicorn --workers 2 --threads 4 --bind 0.0.0.0:$PORT --timeout 60 "run:app"
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:
+      name: eventsync-sqlite-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SQLITE_DB_PATH
+        value: /var/data/eventsync.db
+      - key: CHECKIN_TOKEN_TTL_SECONDS
+        value: "300"
+      - key: AUTO_SEED
+        value: "true"
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: PYTHON_VERSION
+        value: "3.12.8"

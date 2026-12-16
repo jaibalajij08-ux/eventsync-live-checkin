@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Participants – EventSync{% endblock %}
+{% block page_title %}Participant Directory &amp; Registration{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    {% if current_user.is_organizer %}
+        <div class="col-lg-4">
+            <div class="es-card p-4">
+                <h2 class="h6 fw-bold mb-3"><i class="bi bi-person-plus text-primary me-2"></i>Register Participant</h2>
+                <form method="post" action="{{ url_for('participants.organizer_register_participant') }}" data-loading>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Workshop Event</label>
+                        <select name="event_id" class="form-select" required>
+                            {% for ev in events %}
+                                {% if ev.status != 'cancelled' %}
+                                    <option value="{{ ev.id }}" {% if selected_event_id == ev.id %}selected{% endif %}>
+                                        {{ ev.code }} — {{ ev.title }}
+                                    </option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Full Name</label>
+                        <input type="text" name="full_name" class="form-control" placeholder="e.g. Meera Patel" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Email Address</label>
+                        <input type="email" name="email" class="form-control" placeholder="meera@college.edu" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold">Department / Track</label>
+                        <input type="text" name="department" class="form-control" placeholder="e.g. Computer Science">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-check2-circle me-1"></i>Register &amp; Issue Code
+                    </button>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="{{ 'col-lg-8' if current_user.is_organizer else 'col-12' }}">
+        <div class="es-card p-3 mb-3">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small text-muted mb-1">Filter by Event</label>
+                    <select name="event_id" class="form-select">
+                        <option value="">All Events</option>
+                        {% for ev in events %}
+                            <option value="{{ ev.id }}" {% if selected_event_id == ev.id %}selected{% endif %}>{{ ev.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small text-muted mb-1">Search</label>
+                    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Name, email, code, dept...">
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">Search</button>
+                    <a href="{{ url_for('participants.list_participants') }}" class="btn btn-outline-secondary">Reset</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="es-card overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 es-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Participant</th>
+                            <th>Department</th>
+                            <th>Event</th>
+                            <th>Registered</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in participants %}
+                            <tr>
+                                <td><span class="es-code-pill">{{ p.participant_code }}</span></td>
+                                <td>
+                                    <div class="fw-semibold">{{ p.full_name }}</div>
+                                    <small class="text-muted">{{ p.email }}</small>
+                                </td>
+                                <td><small>{{ p.department or 'General' }}</small></td>
+                                <td><small class="fw-medium">{{ p.event.title }}</small></td>
+                                <td><small class="text-muted">{{ p.registered_at.strftime('%b %d, %H:%M') }}</small></td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">No participant records match your search.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

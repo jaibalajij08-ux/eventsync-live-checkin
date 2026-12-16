@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Event' if event else 'Create Event' }} – EventSync{% endblock %}
+{% block page_title %}{{ 'Edit Workshop Event' if event else 'Create Workshop Event' }}{% endblock %}
+
+{% block topbar_actions %}
+    <a href="{{ url_for('events.list_events') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Events
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="es-card p-4">
+            <form method="post" data-loading>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label for="title" class="form-label fw-semibold">Workshop Title</label>
+                        <input type="text" class="form-control" id="title" name="title" value="{{ form_data.get('title', '') }}" placeholder="e.g. Cloud Native Python Workshop" required minlength="3" maxlength="160">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="code" class="form-label fw-semibold">Event Code</label>
+                        <input type="text" class="form-control text-uppercase" id="code" name="code" value="{{ form_data.get('code', '') }}" placeholder="e.g. WORKSHOP-2026-PY" required minlength="3" maxlength="32">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="category" class="form-label fw-semibold">Category</label>
+                        <input type="text" class="form-control" id="category" name="category" value="{{ form_data.get('category', 'Technical Workshop') }}" maxlength="80">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="venue" class="form-label fw-semibold">Venue / Location</label>
+                        <input type="text" class="form-control" id="venue" name="venue" value="{{ form_data.get('venue', '') }}" placeholder="e.g. Main Auditorium, Block B" required minlength="2" maxlength="160">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="event_date" class="form-label fw-semibold">Event Date</label>
+                        <input type="date" class="form-control" id="event_date" name="event_date" value="{{ form_data.get('event_date_str', '') }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="status" class="form-label fw-semibold">Status</label>
+                        <select class="form-select" id="status" name="status">
+                            {% set curr_status = form_data.get('status', 'active') %}
+                            <option value="active" {% if curr_status == 'active' %}selected{% endif %}>Active</option>
+                            <option value="upcoming" {% if curr_status == 'upcoming' %}selected{% endif %}>Upcoming</option>
+                            <option value="completed" {% if curr_status == 'completed' %}selected{% endif %}>Completed</option>
+                            <option value="cancelled" {% if curr_status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label for="description" class="form-label fw-semibold">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="4" required minlength="10" placeholder="Describe workshop objectives, target audience, and prerequisites...">{{ form_data.get('description', '') }}</textarea>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a href="{{ url_for('events.list_events') }}" class="btn btn-light border">Cancel</a>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check2-circle me-1"></i>{{ 'Save Changes' if event else 'Create Event' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

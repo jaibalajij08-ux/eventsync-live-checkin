@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Profile – EventSync{% endblock %}
+{% block page_title %}Account Profile &amp; Security{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="es-card p-4">
+            <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+                <div class="es-kpi-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-person-badge"></i>
+                </div>
+                <div>
+                    <h2 class="h5 fw-bold mb-0">{{ current_user.full_name }}</h2>
+                    <div class="small text-muted">{{ current_user.email }} &middot; <span class="text-uppercase fw-semibold text-primary">{{ current_user.role }}</span></div>
+                </div>
+            </div>
+
+            <form method="post" data-loading>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="update_profile">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Full Name</label>
+                    <input type="text" name="full_name" class="form-control" value="{{ current_user.full_name }}" required minlength="2" maxlength="120">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Organization / Department</label>
+                    <input type="text" name="organization" class="form-control" value="{{ current_user.organization or '' }}" maxlength="120">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Email (Read-only)</label>
+                    <input type="email" class="form-control bg-light" value="{{ current_user.email }}" disabled>
+                </div>
+                <button type="submit" class="btn btn-primary">Save Profile</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="es-card p-4">
+            <h2 class="h5 fw-bold mb-3"><i class="bi bi-key text-primary me-2"></i>Change Password</h2>
+            <form method="post" data-loading>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="change_password">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Current Password</label>
+                    <input type="password" name="current_password" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">New Password</label>
+                    <input type="password" name="new_password" class="form-control" required minlength="8">
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Confirm New Password</label>
+                    <input type="password" name="confirm_password" class="form-control" required minlength="8">
+                </div>
+                <button type="submit" class="btn btn-outline-primary">Update Password</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

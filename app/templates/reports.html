@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Attendance Reports – EventSync{% endblock %}
+{% block page_title %}Attendance Reports{% endblock %}
+
+{% block topbar_actions %}
+    <a href="{{ url_for('reports.export_attendance_csv', event_id=selected_event_id or '', session_id=selected_session_id or '') }}" class="btn btn-success btn-sm">
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export CSV
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="es-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small text-muted mb-1">Workshop Event</label>
+            <select name="event_id" class="form-select">
+                <option value="">All Events</option>
+                {% for ev in events %}
+                    <option value="{{ ev.id }}" {% if selected_event_id == ev.id %}selected{% endif %}>{{ ev.code }} — {{ ev.title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Session</label>
+            <select name="session_id" class="form-select">
+                <option value="">All Sessions</option>
+                {% for s in sessions %}
+                    <option value="{{ s.id }}" {% if selected_session_id == s.id %}selected{% endif %}>{{ s.title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Apply Filter</button>
+            <a href="{{ url_for('reports.attendance_reports') }}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="es-card overflow-hidden mb-4">
+    <div class="p-3 border-bottom">
+        <h2 class="h6 fw-bold mb-0">Session Attendance Summary</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 es-table">
+            <thead>
+                <tr>
+                    <th>Event</th>
+                    <th>Session</th>
+                    <th>Capacity</th>
+                    <th>Checked In</th>
+                    <th>Available</th>
+                    <th>Turnout</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in summary_sessions %}
+                    <tr>
+                        <td><span class="es-code-pill">{{ s.event.code }}</span></td>
+                        <td class="fw-semibold">{{ s.title }}</td>
+                        <td>{{ s.capacity }}</td>
+                        <td class="fw-bold text-success">{{ s.accepted_count }}</td>
+                        <td>{{ s.available_seats }}</td>
+                        <td>{{ s.occupancy_percent }}%</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No sessions found.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="es-card overflow-hidden">
+    <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Detailed Attendance Log ({{ checkins|length }})</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 es-table">
+            <thead>
+                <tr>
+                    <th>Participant Code</th>
+                    <th>Name &amp; Department</th>
+                    <th>Event &amp; Session</th>
+                    <th>Verified By</th>
+                    <th>Timestamp (UTC)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in checkins %}
+                    <tr>
+                        <td><span class="es-code-pill">{{ c.participant.participant_code }}</span></td>
+                        <td>
+                            <div class="fw-semibold">{{ c.participant.full_name }}</div>
+                            <small class="text-muted">{{ c.participant.department or 'General' }}</small>
+                        </td>
+                        <td>
+                            <div class="small fw-semibold">{{ c.session.title }}</div>
+                            <small class="text-muted">{{ c.event.title }}</small>
+                        </td>
+                        <td><small>{{ c.checker.full_name if c.checker else 'Volunteer' }}</small></td>
+                        <td><small class="text-muted">{{ c.checked_in_at.strftime('%Y-%m-%d %H:%M:%S') }}</small></td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">No attendance records match the selected filters.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

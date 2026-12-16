@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Sessions – EventSync{% endblock %}
+{% block page_title %}Session Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    {% if current_user.is_organizer %}
+        <div class="col-lg-4">
+            <div class="es-card p-4">
+                <h2 class="h6 fw-bold mb-3">
+                    <i class="bi bi-{{ 'pencil-square' if edit_session else 'plus-circle' }} text-primary me-2"></i>
+                    {{ 'Edit Session' if edit_session else 'Create New Session' }}
+                </h2>
+                <form method="post" action="{{ url_for('sessions.edit_session', session_id=edit_session.id) if edit_session else url_for('sessions.create_session') }}" data-loading>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Workshop Event</label>
+                        <select name="event_id" class="form-select" required>
+                            {% for ev in events %}
+                                <option value="{{ ev.id }}" {% if (edit_session and edit_session.event_id == ev.id) or (not edit_session and selected_event_id == ev.id) %}selected{% endif %}>
+                                    {{ ev.code }} — {{ ev.title }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Session Title</label>
+                        <input type="text" name="title" class="form-control" value="{{ edit_session.title if edit_session else '' }}" placeholder="e.g. Session 3: Live Deployment" required minlength="3" maxlength="160">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Speaker</label>
+                            <input type="text" name="speaker" class="form-control" value="{{ edit_session.speaker if edit_session else '' }}" placeholder="Instructor name">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Room / Lab</label>
+                            <input type="text" name="room" class="form-control" value="{{ edit_session.room if edit_session else '' }}" placeholder="e.g. Lab 204">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Start Time</label>
+                        <input type="datetime-local" name="start_time" class="form-control" value="{{ edit_session.start_time.strftime('%Y-%m-%dT%H:%M') if edit_session else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">End Time</label>
+                        <input type="datetime-local" name="end_time" class="form-control" value="{{ edit_session.end_time.strftime('%Y-%m-%dT%H:%M') if edit_session else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Maximum Capacity</label>
+                        <input type="number" name="capacity" class="form-control" min="1" max="5000" value="{{ edit_session.capacity if edit_session else 30 }}" required>
+                    </div>
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" name="is_checkin_open" id="is_checkin_open" {% if not edit_session or edit_session.is_checkin_open %}checked{% endif %}>
+                        <label class="form-check-label small" for="is_checkin_open">Check-in gate is open</label>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1">
+                            {{ 'Update Session' if edit_session else 'Add Session' }}
+                        </button>
+                        {% if edit_session %}
+                            <a href="{{ url_for('sessions.list_sessions') }}" class="btn btn-light border">Cancel</a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="{{ 'col-lg-8' if current_user.is_organizer else 'col-12' }}">
+        <div class="es-card p-3 mb-3">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small text-muted mb-1">Filter by Event</label>
+                    <select name="event_id" class="form-select">
+                        <option value="">All Events</option>
+                        {% for ev in events %}
+                            <option value="{{ ev.id }}" {% if selected_event_id == ev.id %}selected{% endif %}>{{ ev.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small text-muted mb-1">Search</label>
+                    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Session, speaker, room...">
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+                    <a href="{{ url_for('sessions.list_sessions') }}" class="btn btn-outline-secondary">Reset</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="es-card overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 es-table">
+                    <thead>
+                        <tr>
+                            <th>Session &amp; Event</th>
+                            <th>Schedule</th>
+                            <th>Capacity</th>
+                            <th>Gate</th>
+                            {% if current_user.is_organizer %}
+                                <th class="text-end">Actions</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in sessions %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">{{ s.title }}</div>
+                                    <small class="text-muted">{{ s.event.title }} &middot; {{ s.room or 'Main Room' }} &middot; {{ s.speaker or 'Mentor' }}</small>
+                                </td>
+                                <td>
+                                    <small class="d-block">{{ s.start_time.strftime('%b %d, %Y') }}</small>
+                                    <small class="text-muted">{{ s.start_time.strftime('%H:%M') }} – {{ s.end_time.strftime('%H:%M') }}</small>
+                                </td>
+                                <td>
+                                    <span class="fw-semibold">{{ s.accepted_count }} / {{ s.capacity }}</span>
+                                    <small class="d-block text-muted">{{ s.available_seats }} open</small>
+                                </td>
+                                <td>
+                                    {% if s.is_checkin_open %}
+                                        <span class="badge bg-success-subtle text-success">Open</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary">Closed</span>
+                                    {% endif %}
+                                </td>
+                                {% if current_user.is_organizer %}
+                                    <td class="text-end">
+                                        <div class="d-inline-flex gap-1">
+                                            <form method="post" action="{{ url_for('sessions.toggle_checkin', session_id=s.id) }}">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Toggle Check-In Gate">
+                                                    <i class="bi bi-power"></i>
+                                                </button>
+                                            </form>
+                                            <a href="{{ url_for('sessions.edit_session', session_id=s.id) }}" class="btn btn-sm btn-outline-primary" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <form method="post" action="{{ url_for('sessions.delete_session', session_id=s.id) }}" onsubmit="return confirm('Delete this session?');">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">No workshop sessions match your filter.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

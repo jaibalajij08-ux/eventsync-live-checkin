@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Events – EventSync{% endblock %}
+{% block page_title %}Workshop Events{% endblock %}
+
+{% block topbar_actions %}
+    {% if current_user.is_organizer %}
+        <a href="{{ url_for('events.create_event') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Create Event
+        </a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="es-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small text-muted mb-1">Search Events</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by title, code, venue, category...">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Status</label>
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                {% for st in valid_statuses %}
+                    <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st|capitalize }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1"></i>Filter</button>
+            <a href="{{ url_for('events.list_events') }}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+{% if events %}
+    <div class="row g-3">
+        {% for ev in events %}
+            <div class="col-md-6 col-xl-4">
+                <div class="es-card p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="es-code-pill">{{ ev.code }}</span>
+                            <span class="badge {% if ev.status == 'active' %}bg-success-subtle text-success{% elif ev.status == 'upcoming' %}bg-primary-subtle text-primary{% elif ev.status == 'cancelled' %}bg-danger-subtle text-danger{% else %}bg-secondary-subtle text-secondary{% endif %} text-uppercase">
+                                {{ ev.status }}
+                            </span>
+                        </div>
+                        <h2 class="h5 fw-bold mb-1">
+                            <a href="{{ url_for('events.event_detail', event_id=ev.id) }}" class="text-decoration-none text-dark">
+                                {{ ev.title }}
+                            </a>
+                        </h2>
+                        <div class="small text-primary fw-medium mb-2">{{ ev.category }}</div>
+                        <p class="text-muted small mb-3">{{ ev.description[:130] }}{% if ev.description|length > 130 %}...{% endif %}</p>
+                    </div>
+
+                    <div>
+                        <div class="small text-muted border-top pt-2 mb-3 d-flex flex-wrap gap-3">
+                            <span><i class="bi bi-calendar3 me-1"></i>{{ ev.event_date.strftime('%b %d, %Y') }}</span>
+                            <span><i class="bi bi-geo-alt me-1"></i>{{ ev.venue }}</span>
+                            <span><i class="bi bi-layers me-1"></i>{{ ev.sessions|length }} session(s)</span>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ url_for('events.event_detail', event_id=ev.id) }}" class="btn btn-outline-primary btn-sm flex-grow-1">
+                                View Details
+                            </a>
+                            {% if current_user.is_organizer %}
+                                <a href="{{ url_for('events.edit_event', event_id=ev.id) }}" class="btn btn-outline-secondary btn-sm">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            {% elif current_user.is_participant %}
+                                {% if ev.id in registered_event_ids %}
+                                    <span class="badge bg-success-subtle text-success d-inline-flex align-items-center px-2">Registered</span>
+                                {% elif ev.status in ('active', 'upcoming') %}
+                                    <form method="post" action="{{ url_for('participants.self_register_event', event_id=ev.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-primary btn-sm">Register</button>
+                                    </form>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="es-card es-empty-state">
+        <i class="bi bi-calendar-x"></i>
+        <h3 class="h5 fw-bold">No Events Found</h3>
+        <p class="mb-3">Try adjusting your search query or create a new workshop event.</p>
+        {% if current_user.is_organizer %}
+            <a href="{{ url_for('events.create_event') }}" class="btn btn-primary btn-sm">Create Event</a>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}

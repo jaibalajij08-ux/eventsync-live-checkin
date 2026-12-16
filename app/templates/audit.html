@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Audit History – EventSync{% endblock %}
+{% block page_title %}System Audit History{% endblock %}
+
+{% block content %}
+<div class="es-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Result</label>
+            <select name="result" class="form-select">
+                <option value="">All Results</option>
+                <option value="accepted" {% if result_filter == 'accepted' %}selected{% endif %}>Accepted</option>
+                <option value="rejected" {% if result_filter == 'rejected' %}selected{% endif %}>Rejected</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Action Type</label>
+            <select name="action" class="form-select">
+                <option value="">All Actions</option>
+                {% for act in action_types %}
+                    <option value="{{ act }}" {% if action_filter == act %}selected{% endif %}>{{ act }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Search Logs</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Actor email, reason, state...">
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+            <a href="{{ url_for('reports.audit_history') }}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="es-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 es-table">
+            <thead>
+                <tr>
+                    <th>Time (UTC)</th>
+                    <th>Actor</th>
+                    <th>Action</th>
+                    <th>Result</th>
+                    <th>State Transition &amp; Reason</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in entries %}
+                    <tr>
+                        <td><small class="text-muted text-nowrap">{{ entry.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</small></td>
+                        <td>
+                            <div class="small fw-semibold">{{ entry.actor_email }}</div>
+                            <span class="badge bg-light text-dark border text-uppercase">{{ entry.actor_role }}</span>
+                        </td>
+                        <td><span class="es-code-pill">{{ entry.action_type }}</span></td>
+                        <td>
+                            {% if entry.result == 'accepted' %}
+                                <span class="badge bg-success-subtle text-success">Accepted</span>
+                            {% else %}
+                                <span class="badge bg-danger-subtle text-danger">Rejected</span>
+                            {% endif %}
+                        </td>
+                        <td style="max-width: 360px;">
+                            <div class="small fw-medium">{{ entry.reason or '—' }}</div>
+                            {% if entry.previous_state %}
+                                <small class="text-muted d-block text-truncate">Prev: <code>{{ entry.previous_state }}</code></small>
+                            {% endif %}
+                            {% if entry.new_state %}
+                                <small class="text-muted d-block text-truncate">New: <code>{{ entry.new_state }}</code></small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">No audit entries match your filters.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

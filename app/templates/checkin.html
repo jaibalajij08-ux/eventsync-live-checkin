@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Volunteer Check-In – EventSync{% endblock %}
+{% block page_title %}Volunteer Check-In Desk{% endblock %}
+
+{% block content %}
+<script id="all-sessions-data" type="application/json">{{ all_sessions_json|tojson }}</script>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="es-card p-4">
+            <h2 class="h5 fw-bold mb-1"><i class="bi bi-qr-code-scan text-primary me-2"></i>Validate Participant Token</h2>
+            <p class="small text-muted mb-4">
+                Select the active event and session, then enter the participant's single-use check-in token.
+            </p>
+
+            <form id="volunteer-checkin-form" method="post" action="{{ url_for('checkins.submit_checkin') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="mb-3">
+                    <label for="checkin-event-select" class="form-label fw-semibold">Workshop Event</label>
+                    <select id="checkin-event-select" name="event_id" class="form-select" required>
+                        {% for ev in events %}
+                            <option value="{{ ev.id }}" {% if selected_event_id == ev.id %}selected{% endif %}>
+                                {{ ev.code }} — {{ ev.title }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-2">
+                    <label for="checkin-session-select" class="form-label fw-semibold">Workshop Session</label>
+                    <select id="checkin-session-select" name="session_id" class="form-select" required>
+                        {% for s in sessions %}
+                            <option value="{{ s.id }}" {% if selected_session_id == s.id %}selected{% endif %}>
+                                {{ s.title }} ({{ s.accepted_count }}/{{ s.capacity }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div id="selected-session-meta" class="small text-muted mb-3 bg-light rounded p-2 border">
+                    Select a session to view seat availability.
+                </div>
+
+                <div class="mb-4">
+                    <label for="checkin-token-input" class="form-label fw-semibold">Participant Check-In Token</label>
+                    <input type="text"
+                           id="checkin-token-input"
+                           name="token"
+                           class="form-control form-control-lg text-uppercase font-monospace"
+                           placeholder="EVS-XXXX-XXXX-XXXX"
+                           autocomplete="off"
+                           required>
+                </div>
+
+                <button type="submit" id="checkin-submit-btn" class="btn btn-primary btn-lg w-100 fw-semibold">
+                    <i class="bi bi-shield-check me-2"></i>Validate &amp; Accept Check-In
+                </button>
+            </form>
+
+            <div id="checkin-result-box" class="alert mt-4 mb-0 d-none" role="alert"></div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="es-card overflow-hidden">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-white">
+                <h2 class="h6 fw-bold mb-0"><i class="bi bi-check2-all text-success me-2"></i>Recent Check-In Activity</h2>
+                <span class="small text-muted">Latest 15 verified entries</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 es-table">
+                    <thead>
+                        <tr>
+                            <th>Participant</th>
+                            <th>Session</th>
+                            <th>Result</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="volunteer-recent-tbody">
+                        {% for c in recent_checkins %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">{{ c.participant.full_name }}</div>
+                                    <span class="es-code-pill">{{ c.participant.participant_code }}</span>
+                                </td>
+                                <td><small>{{ c.session.title }}</small></td>
+                                <td><span class="badge bg-success-subtle text-success">Accepted</span></td>
+                                <td><small class="text-muted">{{ c.checked_in_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</small></td>
+                            </tr>
+                        {% else %}
+                            <tr data-empty="true">
+                                <td colspan="4" class="text-center text-muted py-4">No check-ins recorded yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/checkin.js') }}"></script>
+{% endblock %}

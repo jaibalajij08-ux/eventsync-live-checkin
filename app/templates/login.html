@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Sign In – EventSync{% endblock %}
+
+{% block public_content %}
+<div class="row justify-content-center align-items-center py-4 g-4">
+    <div class="col-lg-5">
+        <div class="es-card p-4 p-md-5 shadow-sm">
+            <div class="mb-4">
+                <h1 class="h3 fw-bold mb-1">Welcome Back</h1>
+                <p class="text-muted mb-0">Sign in to access your EventSync workspace.</p>
+            </div>
+
+            <form method="post" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}" data-loading>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-3">
+                    <label for="login-email" class="form-label fw-semibold">Email Address</label>
+                    <input type="email" class="form-control form-control-lg" id="login-email" name="email" value="{{ prefill_email or '' }}" placeholder="name@example.com" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label for="login-password" class="form-label fw-semibold">Password</label>
+                    <input type="password" class="form-control form-control-lg" id="login-password" name="password" placeholder="Enter your password" required>
+                </div>
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" id="remember" name="remember">
+                    <label class="form-check-label text-muted" for="remember">Keep me signed in</label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+                </button>
+            </form>
+
+            <div class="text-center mt-4 small">
+                <span class="text-muted">New participant?</span>
+                <a href="{{ url_for('auth.register') }}" class="fw-semibold text-decoration-none">Create an account</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="es-card p-4 bg-white">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <i class="bi bi-key-fill text-primary fs-5"></i>
+                <h2 class="h6 fw-bold mb-0">Synthetic Demo Accounts (Quick Fill)</h2>
+            </div>
+            <p class="small text-muted mb-3">
+                Use these pre-seeded synthetic accounts to explore all three EventSync roles or run a two-browser demonstration.
+            </p>
+            <div class="d-grid gap-2">
+                <button type="button" class="btn btn-outline-primary text-start demo-fill-btn" data-email="organizer@eventsync.demo" data-pass="Organizer@123">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">Organizer Account</div>
+                            <small class="text-muted">organizer@eventsync.demo</small>
+                        </div>
+                        <span class="badge bg-primary">Organizer</span>
+                    </div>
+                </button>
+                <button type="button" class="btn btn-outline-success text-start demo-fill-btn" data-email="volunteer@eventsync.demo" data-pass="Volunteer@123">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">Volunteer / Checker Account</div>
+                            <small class="text-muted">volunteer@eventsync.demo</small>
+                        </div>
+                        <span class="badge bg-success">Volunteer</span>
+                    </div>
+                </button>
+                <button type="button" class="btn btn-outline-info text-start demo-fill-btn" data-email="participant@eventsync.demo" data-pass="Participant@123">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">Participant Account</div>
+                            <small class="text-muted">participant@eventsync.demo</small>
+                        </div>
+                        <span class="badge bg-info text-dark">Participant</span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll(".demo-fill-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        document.getElementById("login-email").value = btn.dataset.email;
+        document.getElementById("login-password").value = btn.dataset.pass;
+        EventSync.showToast("Demo credentials filled. Click Sign In to continue.", "info");
+    });
+});
+</script>
+{% endblock %}

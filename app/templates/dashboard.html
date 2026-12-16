@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}Live Dashboard – EventSync{% endblock %}
+{% block page_title %}Live Organizer Dashboard{% endblock %}
+
+{% block topbar_actions %}
+    <div class="d-flex align-items-center gap-2 bg-light border rounded-pill px-3 py-1">
+        <span id="live-status-dot" class="es-live-dot connected"></span>
+        <span id="live-status-text" class="small fw-semibold text-success">Live Connected</span>
+        <span class="text-muted small d-none d-md-inline">&middot; Updated: <span id="live-last-updated">{{ stats.last_updated }}</span></span>
+    </div>
+    <a href="{{ url_for('events.create_event') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>New Event
+    </a>
+{% endblock %}
+
+{% block content %}
+<div id="live-dashboard-root" data-api-url="{{ url_for('dashboard.api_dashboard_stats', event_id=selected_event_id) if selected_event_id else url_for('dashboard.api_dashboard_stats') }}">
+    <!-- Filter Bar -->
+    <div class="es-card p-3 mb-4">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <label class="form-label small text-muted mb-1">Filter Dashboard by Workshop Event</label>
+                <select name="event_id" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Active &amp; Upcoming Workshops</option>
+                    {% for ev in events %}
+                        <option value="{{ ev.id }}" {% if selected_event_id == ev.id %}selected{% endif %}>
+                            {{ ev.code }} — {{ ev.title }} ({{ ev.status }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6 text-md-end mt-3 mt-md-4">
+                <a href="{{ url_for('sessions.list_sessions', event_id=selected_event_id or '') }}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-sliders me-1"></i>Manage Sessions
+                </a>
+                <a href="{{ url_for('reports.attendance_reports', event_id=selected_event_id or '') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-download me-1"></i>Reports &amp; CSV
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- KPI Grid -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl">
+            <div class="es-kpi-card h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="small text-muted fw-medium">Total Events</div>
+                        <div class="h2 fw-bold mb-0 mt-1" id="kpi-total-events">{{ stats.total_events }}</div>
+                    </div>
+                    <span class="es-kpi-icon bg-primary-subtle text-primary"><i class="bi bi-calendar-event"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl">
+            <div class="es-kpi-card h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="small text-muted fw-medium">Registered Participants</div>
+                        <div class="h2 fw-bold mb-0 mt-1" id="kpi-registered-participants">{{ stats.registered_participants }}</div>
+                    </div>
+                    <span class="es-kpi-icon bg-info-subtle text-info"><i class="bi bi-people"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl">
+            <div class="es-kpi-card h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="small text-muted fw-medium">Attendance Count</div>
+                        <div class="h2 fw-bold mb-0 mt-1 text-success" id="kpi-attendance-count">{{ stats.attendance_count }}</div>
+                    </div>
+                    <span class="es-kpi-icon bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl">
+            <div class="es-kpi-card h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="small text-muted fw-medium">Available Seats</div>
+                        <div class="h2 fw-bold mb-0 mt-1" id="kpi-available-seats">{{ stats.available_seats }}</div>
+                    </div>
+                    <span class="es-kpi-icon bg-warning-subtle text-warning"><i class="bi bi-chair"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl">
+            <div class="es-kpi-card h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="small text-muted fw-medium">Capacity Utilized</div>
+                        <div class="h2 fw-bold mb-0 mt-1 text-primary" id="kpi-attendance-pct">{{ stats.attendance_percentage }}%</div>
+                    </div>
+                    <span class="es-kpi-icon bg-primary-subtle text-primary"><i class="bi bi-graph-up-arrow"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Session-wise Live Capacity -->
+        <div class="col-lg-7">
+            <div class="es-card overflow-hidden h-100">
+                <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-white">
+                    <h2 class="h6 fw-bold mb-0"><i class="bi bi-layers me-2 text-primary"></i>Session-Wise Live Occupancy</h2>
+                    <span class="badge bg-light text-muted border">Auto-refresh 3.5s</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 es-table">
+                        <thead>
+                            <tr>
+                                <th>Session</th>
+                                <th>Start</th>
+                                <th>Checked In</th>
+                                <th>Seats</th>
+                                <th>Occupancy</th>
+                                <th>Gate</th>
+                            </tr>
+                        </thead>
+                        <tbody id="session-stats-tbody">
+                            {% for s in stats.session_stats %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">{{ s.title }}</div>
+                                        <small class="text-muted">{{ s.event_title }} &middot; {{ s.room or 'Main Hall' }}</small>
+                                    </td>
+                                    <td><small>{{ s.start_time }}</small></td>
+                                    <td class="fw-semibold">{{ s.accepted }} / {{ s.capacity }}</td>
+                                    <td><span class="badge bg-primary-subtle text-primary">{{ s.available_seats }} left</span></td>
+                                    <td style="min-width: 150px;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="progress flex-grow-1" style="height: 8px;">
+                                                <div class="progress-bar {% if s.percentage >= 90 %}bg-danger{% elif s.percentage >= 65 %}bg-warning{% else %}bg-primary{% endif %}" style="width: {{ s.percentage }}%"></div>
+                                            </div>
+                                            <small class="fw-semibold">{{ s.percentage }}%</small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if s.is_checkin_open %}
+                                            <span class="badge bg-success-subtle text-success">Open</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary">Closed</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-4">No sessions configured yet.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Live Check-Ins -->
+        <div class="col-lg-5">
+            <div class="es-card overflow-hidden h-100">
+                <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-white">
+                    <h2 class="h6 fw-bold mb-0"><i class="bi bi-activity me-2 text-success"></i>Recent Live Check-Ins</h2>
+                    <a href="{{ url_for('reports.audit_history') }}" class="small text-decoration-none">Audit Log</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 es-table">
+                        <thead>
+                            <tr>
+                                <th>Participant</th>
+                                <th>Session</th>
+                                <th>Checker</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-checkins-tbody">
+                            {% for c in stats.recent_checkins %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">{{ c.participant_name }}</div>
+                                        <span class="es-code-pill">{{ c.participant_code }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="small fw-medium">{{ c.session_title }}</div>
+                                        <small class="text-muted">{{ c.event_title }}</small>
+                                    </td>
+                                    <td><small>{{ c.checker_name }}</small></td>
+                                    <td><small class="text-muted">{{ c.checked_in_at }}</small></td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">No accepted check-ins recorded yet.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

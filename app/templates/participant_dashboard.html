@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard – EventSync{% endblock %}
+{% block page_title %}Participant Portal{% endblock %}
+
+{% block topbar_actions %}
+    <a href="{{ url_for('events.list_events') }}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-search me-1"></i>Browse Workshops
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0">My Registered Workshops &amp; Sessions</h2>
+            <span class="badge bg-primary-subtle text-primary">{{ registrations|length }} registration(s)</span>
+        </div>
+
+        {% if registrations %}
+            <div class="d-flex flex-column gap-4">
+                {% for reg in registrations %}
+                    <div class="es-card p-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-3 border-bottom mb-3">
+                            <div>
+                                <span class="badge bg-primary-subtle text-primary mb-1">{{ reg.event.code }}</span>
+                                <h3 class="h5 fw-bold mb-1">{{ reg.event.title }}</h3>
+                                <div class="small text-muted">
+                                    <i class="bi bi-calendar3 me-1"></i>{{ reg.event.event_date.strftime('%b %d, %Y') }} &middot;
+                                    <i class="bi bi-geo-alt me-1"></i>{{ reg.event.venue }}
+                                </div>
+                            </div>
+                            <div class="text-md-end">
+                                <div class="small text-muted">Unique Participant Code</div>
+                                <span class="es-code-pill fs-6">{{ reg.participant_code }}</span>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0 es-table">
+                                <thead>
+                                    <tr>
+                                        <th>Session</th>
+                                        <th>Schedule &amp; Room</th>
+                                        <th>Check-In Status</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for s in reg.event.sessions %}
+                                        {% set checked = checkin_map.get((reg.id, s.id)) %}
+                                        <tr>
+                                            <td>
+                                                <div class="fw-semibold">{{ s.title }}</div>
+                                                <small class="text-muted">{{ s.speaker or 'Workshop Mentor' }}</small>
+                                            </td>
+                                            <td>
+                                                <small class="d-block">{{ s.start_time.strftime('%b %d, %H:%M') }} – {{ s.end_time.strftime('%H:%M') }}</small>
+                                                <small class="text-muted">{{ s.room or 'Main Room' }} ({{ s.available_seats }} seats open)</small>
+                                            </td>
+                                            <td>
+                                                {% if checked %}
+                                                    <span class="badge bg-success-subtle text-success">
+                                                        <i class="bi bi-check-circle-fill me-1"></i>Checked In
+                                                    </span>
+                                                    <small class="d-block text-muted">{{ checked.checked_in_at.strftime('%H:%M UTC') }}</small>
+                                                {% elif not s.is_checkin_open %}
+                                                    <span class="badge bg-secondary-subtle text-secondary">Gate Closed</span>
+                                                {% else %}
+                                                    <span class="badge bg-warning-subtle text-warning">Pending Check-In</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-end">
+                                                {% if checked %}
+                                                    <span class="text-success small fw-semibold">Verified</span>
+                                                {% elif s.is_checkin_open and reg.event.status != 'cancelled' %}
+                                                    <button type="button"
+                                                            class="btn btn-primary btn-sm generate-token-btn"
+                                                            data-participant-id="{{ reg.id }}"
+                                                            data-session-id="{{ s.id }}"
+                                                            data-session-title="{{ s.title }}">
+                                                        <i class="bi bi-key me-1"></i>Generate Token
+                                                    </button>
+                                                {% else %}
+                                                    <button class="btn btn-secondary btn-sm" disabled>Closed</button>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% else %}
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted py-3">No sessions scheduled for this event yet.</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="es-card es-empty-state">
+                <i class="bi bi-ticket-detailed"></i>
+                <h3 class="h5 fw-bold">No Registrations Yet</h3>
+                <p class="mb-0">Choose an available workshop on the right to register and get your participant code.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Active Token Card -->
+        <div class="es-card p-4 mb-4" id="active-token-panel">
+            <h2 class="h6 fw-bold mb-2"><i class="bi bi-shield-lock text-primary me-2"></i>Live Check-In Token</h2>
+            <p class="small text-muted mb-3">
+                Tokens expire automatically after <strong>{{ (token_ttl // 60) }} minute(s)</strong> and can only be used once at the volunteer desk.
+            </p>
+            <div id="token-empty-hint" class="text-center py-3 text-muted small border rounded-3 bg-light">
+                Click <strong>Generate Token</strong> next to any session to issue a fresh check-in token.
+            </div>
+            <div id="token-active-box" class="d-none">
+                <div class="small fw-semibold text-primary mb-2" id="token-session-label"></div>
+                <div class="es-token-display mb-2" id="token-value-display">EVS-XXXX-XXXX-XXXX</div>
+                <div class="d-flex justify-content-between align-items-center mb-3 small">
+                    <span class="text-muted">Expires in: <strong id="token-countdown" class="text-danger">--:--</strong></span>
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="copy-token-btn">
+                        <i class="bi bi-clipboard me-1"></i>Copy Token
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Available Workshops -->
+        <div class="es-card p-4">
+            <h2 class="h6 fw-bold mb-3"><i class="bi bi-calendar-plus text-primary me-2"></i>Available Workshops</h2>
+            <div class="d-flex flex-column gap-3">
+                {% for ev in available_events %}
+                    <div class="border rounded-3 p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="es-code-pill">{{ ev.code }}</span>
+                            <small class="text-muted">{{ ev.event_date.strftime('%b %d') }}</small>
+                        </div>
+                        <div class="fw-semibold mb-1">{{ ev.title }}</div>
+                        <div class="small text-muted mb-2">{{ ev.venue }}</div>
+                        {% if ev.id in registered_event_ids %}
+                            <span class="badge bg-success-subtle text-success w-100 py-2">Already Registered</span>
+                        {% else %}
+                            <form method="post" action="{{ url_for('participants.self_register_event', event_id=ev.id) }}" data-loading>
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline-primary btn-sm w-100">
+                                    Register Now
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <p class="small text-muted mb-0">No open workshops right now.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const buttons = document.querySelectorAll(".generate-token-btn");
+    const emptyHint = document.getElementById("token-empty-hint");
+    const activeBox = document.getElementById("token-active-box");
+    const sessionLabel = document.getElementById("token-session-label");
+    const valueDisplay = document.getElementById("token-value-display");
+    const countdownEl = document.getElementById("token-countdown");
+    const copyBtn = document.getElementById("copy-token-btn");
+
+    let timerHandle = null;
+
+    function startCountdown(seconds) {
+        if (timerHandle) clearInterval(timerHandle);
+        let remaining = seconds;
+        function tick() {
+            if (remaining <= 0) {
+                countdownEl.textContent = "Expired";
+                clearInterval(timerHandle);
+                return;
+            }
+            const mins = String(Math.floor(remaining / 60)).padStart(2, "0");
+            const secs = String(remaining % 60).padStart(2, "0");
+            countdownEl.textContent = `${mins}:${secs}`;
+            remaining -= 1;
+        }
+        tick();
+        timerHandle = setInterval(tick, 1000);
+    }
+
+    buttons.forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+            try {
+                const { ok, data } = await EventSync.postJson("{{ url_for('participants.generate_token') }}", {
+                    participant_id: btn.dataset.participantId,
+                    session_id: btn.dataset.sessionId,
+                });
+                if (!ok || !data.ok) {
+                    EventSync.showToast(data.error || "Could not generate token.", "danger");
+                    return;
+                }
+                emptyHint.classList.add("d-none");
+                activeBox.classList.remove("d-none");
+                sessionLabel.textContent = data.session_title;
+                valueDisplay.textContent = data.token;
+                startCountdown(data.ttl_seconds || 300);
+                EventSync.showToast("Fresh check-in token generated!", "success");
+            } catch (_err) {
+                EventSync.showToast("Failed to contact server.", "danger");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
+        });
+    });
+
+    if (copyBtn) {
+        copyBtn.addEventListener("click", async () => {
+            try {
+                await navigator.clipboard.writeText(valueDisplay.textContent.trim());
+                EventSync.showToast("Token copied to clipboard.", "info");
+            } catch (_err) {
+                EventSync.showToast("Select and copy the token manually.", "warning");
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}EventSync – Live Workshop Check-In{% endblock %}
+
+{% block public_content %}
+<section class="es-hero mb-5 shadow-lg">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill mb-3 fw-semibold">
+                <i class="bi bi-broadcast me-1"></i> Real-Time Workshop Operations
+            </span>
+            <h1 class="display-5 fw-bold mb-3">EventSync – Live Workshop Check-In</h1>
+            <p class="lead text-white-50 mb-4">
+                Streamline workshop registration, issue unique participant codes and short-lived check-in tokens,
+                validate entry atomically at the desk, and monitor live session capacity in real time.
+            </p>
+            <div class="d-flex flex-wrap gap-3">
+                {% if current_user.is_authenticated %}
+                    {% if current_user.is_organizer %}
+                        <a href="{{ url_for('dashboard.organizer_dashboard') }}" class="btn btn-light btn-lg px-4 fw-semibold text-primary">
+                            <i class="bi bi-speedometer2 me-2"></i>Open Organizer Dashboard
+                        </a>
+                    {% elif current_user.is_volunteer %}
+                        <a href="{{ url_for('checkins.volunteer_checkin') }}" class="btn btn-light btn-lg px-4 fw-semibold text-primary">
+                            <i class="bi bi-qr-code-scan me-2"></i>Open Check-In Desk
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('participants.participant_dashboard') }}" class="btn btn-light btn-lg px-4 fw-semibold text-primary">
+                            <i class="bi bi-person-badge me-2"></i>Open Participant Portal
+                        </a>
+                    {% endif %}
+                {% else %}
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg px-4 fw-semibold text-primary">
+                        <i class="bi bi-person-plus me-2"></i>Register as Participant
+                    </a>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-4 fw-semibold">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="row g-3">
+                <div class="col-6">
+                    <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-10">
+                        <div class="small text-white-50">Active Workshops</div>
+                        <div class="h2 fw-bold mb-0">{{ total_events }}</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-10">
+                        <div class="small text-white-50">Workshop Sessions</div>
+                        <div class="h2 fw-bold mb-0">{{ total_sessions }}</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-10">
+                        <div class="small text-white-50">Registrations</div>
+                        <div class="h2 fw-bold mb-0">{{ total_participants }}</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-10">
+                        <div class="small text-white-50">Verified Check-Ins</div>
+                        <div class="h2 fw-bold mb-0">{{ total_checkins }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mb-5">
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="es-card p-4 h-100">
+                <div class="es-kpi-icon bg-primary-subtle text-primary mb-3">
+                    <i class="bi bi-calendar-check"></i>
+                </div>
+                <h3 class="h5 fw-bold">Organizers</h3>
+                <p class="text-muted mb-0">
+                    Create workshops and multi-session schedules, enforce seat capacities, monitor live polling
+                    dashboards, export reports, and review full audit history.
+                </p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="es-card p-4 h-100">
+                <div class="es-kpi-icon bg-info-subtle text-info mb-3">
+                    <i class="bi bi-ticket-perforated"></i>
+                </div>
+                <h3 class="h5 fw-bold">Participants</h3>
+                <p class="text-muted mb-0">
+                    Register for active workshops, receive a unique participant code, generate short-lived
+                    single-use check-in tokens, and track session attendance.
+                </p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="es-card p-4 h-100">
+                <div class="es-kpi-icon bg-success-subtle text-success mb-3">
+                    <i class="bi bi-shield-lock"></i>
+                </div>
+                <h3 class="h5 fw-bold">Volunteers / Checkers</h3>
+                <p class="text-muted mb-0">
+                    Validate participant tokens in real time with atomic duplicate protection, automatic
+                    expiration enforcement, and instant capacity checks.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 fw-bold mb-0">Featured Workshops</h2>
+        {% if current_user.is_authenticated %}
+            <a href="{{ url_for('events.list_events') }}" class="btn btn-outline-primary btn-sm">View All Events</a>
+        {% endif %}
+    </div>
+    {% if featured_events %}
+        <div class="row g-3">
+            {% for ev in featured_events %}
+                <div class="col-md-6">
+                    <div class="es-card p-4 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="es-code-pill">{{ ev.code }}</span>
+                                <span class="badge {% if ev.status == 'active' %}bg-success-subtle text-success{% else %}bg-primary-subtle text-primary{% endif %} text-uppercase">
+                                    {{ ev.status }}
+                                </span>
+                            </div>
+                            <h3 class="h5 fw-bold">{{ ev.title }}</h3>
+                            <p class="text-muted small mb-3">{{ ev.description }}</p>
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center pt-2 border-top small text-muted gap-2">
+                            <span><i class="bi bi-geo-alt me-1"></i>{{ ev.venue }}</span>
+                            <span><i class="bi bi-calendar3 me-1"></i>{{ ev.event_date.strftime('%b %d, %Y') }}</span>
+                            <span><i class="bi bi-layers me-1"></i>{{ ev.sessions|length }} session(s)</span>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="es-card es-empty-state">
+            <i class="bi bi-calendar-x"></i>
+            <p class="mb-0">No active workshops scheduled yet. Sign in as an organizer to create one.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

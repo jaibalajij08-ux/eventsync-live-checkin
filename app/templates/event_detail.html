@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }} – EventSync{% endblock %}
+{% block page_title %}Event Details{% endblock %}
+
+{% block topbar_actions %}
+    <a href="{{ url_for('events.list_events') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>All Events
+    </a>
+    {% if current_user.is_organizer %}
+        <a href="{{ url_for('events.edit_event', event_id=event.id) }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-pencil me-1"></i>Edit
+        </a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="es-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="es-code-pill">{{ event.code }}</span>
+                <span class="badge bg-primary-subtle text-primary">{{ event.category }}</span>
+                <span class="badge bg-success-subtle text-success text-uppercase">{{ event.status }}</span>
+            </div>
+            <h2 class="h4 fw-bold mb-2">{{ event.title }}</h2>
+            <p class="text-muted mb-3">{{ event.description }}</p>
+            <div class="d-flex flex-wrap gap-4 small text-muted">
+                <span><i class="bi bi-calendar3 me-1 text-primary"></i>{{ event.event_date.strftime('%B %d, %Y') }}</span>
+                <span><i class="bi bi-geo-alt me-1 text-primary"></i>{{ event.venue }}</span>
+                <span><i class="bi bi-people me-1 text-primary"></i>{{ event.active_registrations_count }} registered</span>
+                <span><i class="bi bi-check2-circle me-1 text-success"></i>{{ event.total_checkins_count }} check-ins</span>
+            </div>
+        </div>
+
+        <div class="d-flex flex-column gap-2">
+            {% if current_user.is_participant %}
+                {% if my_registration %}
+                    <div class="alert alert-success mb-0 py-2 px-3">
+                        <div class="small fw-semibold">Registered</div>
+                        <div class="es-code-pill mt-1">{{ my_registration.participant_code }}</div>
+                    </div>
+                    <a href="{{ url_for('participants.participant_dashboard') }}" class="btn btn-primary btn-sm">
+                        Generate Check-In Token
+                    </a>
+                {% elif event.status in ('active', 'upcoming') %}
+                    <form method="post" action="{{ url_for('participants.self_register_event', event_id=event.id) }}" data-loading>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-person-plus me-1"></i>Register for Event
+                        </button>
+                    </form>
+                {% endif %}
+            {% elif current_user.is_organizer %}
+                <a href="{{ url_for('sessions.list_sessions', event_id=event.id) }}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-plus-circle me-1"></i>Manage Sessions
+                </a>
+                <form method="post" action="{{ url_for('events.delete_event', event_id=event.id) }}" onsubmit="return confirm('Delete this event? Events with accepted check-ins are protected.');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                        <i class="bi bi-trash me-1"></i>Delete Event
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="es-card overflow-hidden">
+    <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h3 class="h6 fw-bold mb-0">Workshop Sessions ({{ event.sessions|length }})</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 es-table">
+            <thead>
+                <tr>
+                    <th>Session Title</th>
+                    <th>Speaker &amp; Room</th>
+                    <th>Schedule</th>
+                    <th>Capacity</th>
+                    <th>Check-In Gate</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in event.sessions %}
+                    <tr>
+                        <td class="fw-semibold">{{ s.title }}</td>
+                        <td>
+                            <div>{{ s.speaker or 'Mentor' }}</div>
+                            <small class="text-muted">{{ s.room or 'Main Room' }}</small>
+                        </td>
+                        <td>
+                            <small>{{ s.start_time.strftime('%b %d, %H:%M') }} – {{ s.end_time.strftime('%H:%M') }}</small>
+                        </td>
+                        <td>
+                            <span class="fw-semibold">{{ s.accepted_count }} / {{ s.capacity }}</span>
+                            <small class="text-muted d-block">{{ s.available_seats }} seats open</small>
+                        </td>
+                        <td>
+                            {% if s.is_checkin_open %}
+                                <span class="badge bg-success-subtle text-success">Open</span>
+                            {% else %}
+                                <span class="badge bg-secondary-subtle text-secondary">Closed</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">No sessions added to this workshop yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
