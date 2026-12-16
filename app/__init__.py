@@ -1,7 +1,10 @@
 import os
 
+from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 from flask_wtf.csrf import CSRFError
+
+load_dotenv()
 
 from config import CONFIG_MAP
 from app.extensions import csrf, db, login_manager
@@ -134,3 +137,16 @@ def _register_security_headers(app: Flask) -> None:
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         return response
+
+
+_lazy_app: Flask | None = None
+
+
+def __getattr__(name: str):
+    """Support `gunicorn app:app` alongside `gunicorn run:app` without eager init during tests."""
+    global _lazy_app
+    if name == "app":
+        if _lazy_app is None:
+            _lazy_app = create_app()
+        return _lazy_app
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
