@@ -29,7 +29,7 @@ def create_app(
     cfg_cls = CONFIG_MAP.get(env_name, CONFIG_MAP["development"])
 
     app = Flask(__name__, instance_relative_config=True)
-    app.config.from_object(cfg_cls)
+    app.config.from_object(cfg_cls())
     if config_overrides:
         app.config.update(config_overrides)
 

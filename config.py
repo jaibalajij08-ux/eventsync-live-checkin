@@ -1,4 +1,5 @@
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 
@@ -6,8 +7,8 @@ BASE_DIR = Path(__file__).resolve().parent
 INSTANCE_DIR = BASE_DIR / "instance"
 
 
-def _resolve_sqlite_uri() -> str:
-    """Resolve database URI from DATABASE_URL, SQLITE_DB_PATH, or local instance dir."""
+def resolve_database_uri() -> str:
+    """Resolve database URI from DATABASE_URL, SQLITE_DB_PATH, or writable instance dir."""
     database_url = os.environ.get("DATABASE_URL", "").strip()
     if database_url:
         if database_url.startswith("postgres://"):
@@ -17,8 +18,21 @@ def _resolve_sqlite_uri() -> str:
     sqlite_path = os.environ.get("SQLITE_DB_PATH", "").strip()
     if sqlite_path:
         db_path = Path(sqlite_path).resolve()
-        db_path.parent.mkdir(parents=True, exist_ok=True)
-        return f"sqlite:///{db_path.as_posix()}"
+        try:
+            db_path.parent.mkdir(parents=True, exist_ok=True)
+            if os.access(db_path.parent, os.W_OK):
+                return f"sqlite:///{db_path.as_posix()}"
+            print(
+                f"[EventSync] Warning: '{db_path.parent}' is not writable; "
+                f"falling back to local instance directory '{INSTANCE_DIR}'.",
+                file=sys.stderr,
+            )
+        except OSError as exc:
+            print(
+                f"[EventSync] Warning: cannot use SQLITE_DB_PATH '{sqlite_path}' ({exc}); "
+                f"falling back to local instance directory '{INSTANCE_DIR}'.",
+                file=sys.stderr,
+            )
 
     INSTANCE_DIR.mkdir(parents=True, exist_ok=True)
     default_db = (INSTANCE_DIR / "eventsync.db").resolve()
@@ -50,7 +64,10 @@ class DevelopmentConfig(BaseConfig):
     """Local development configuration."""
 
     DEBUG = True
-    SQLALCHEMY_DATABASE_URI = _resolve_sqlite_uri()
+
+    @property
+    def SQLALCHEMY_DATABASE_URI(self) -> str:
+        return resolve_database_uri()
 
 
 class TestingConfig(BaseConfig):
@@ -69,7 +86,10 @@ class ProductionConfig(BaseConfig):
     DEBUG = False
     SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "true").lower() == "true"
     REMEMBER_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "true").lower() == "true"
-    SQLALCHEMY_DATABASE_URI = _resolve_sqlite_uri()
+
+    @property
+    def SQLALCHEMY_DATABASE_URI(self) -> str:
+        return resolve_database_uri()
 
     @classmethod
     def validate(cls) -> None:
